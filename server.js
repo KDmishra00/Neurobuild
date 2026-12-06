@@ -74,13 +74,17 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // Logging
-app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+const usesApiLogger = (req) => req.originalUrl.startsWith('/api') || req.originalUrl === '/';
+
+app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev', {
+  skip: usesApiLogger
+}));
 
 // Live request logger for terminal visibility
 app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {
-    if (req.originalUrl.startsWith('/api') || req.originalUrl === '/') {
+    if (usesApiLogger(req)) {
       const duration = Date.now() - start;
       console.log(`📡 [API Call] ${req.method} ${req.originalUrl} ➔ Status: ${res.statusCode} (${duration}ms)`);
     }
