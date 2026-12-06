@@ -82,13 +82,19 @@ app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev', {
 
 // Live request logger for terminal visibility
 app.use((req, res, next) => {
+  if (!usesApiLogger(req)) return next();
+
   const start = Date.now();
-  res.on('finish', () => {
-    if (usesApiLogger(req)) {
-      const duration = Date.now() - start;
-      console.log(`📡 [API Call] ${req.method} ${req.originalUrl} ➔ Status: ${res.statusCode} (${duration}ms)`);
-    }
-  });
+  let logged = false;
+  const logRequest = () => {
+    if (logged) return;
+    logged = true;
+    const duration = Date.now() - start;
+    const status = res.writableFinished ? res.statusCode : 'aborted';
+    console.log(`📡 [API Call] ${req.method} ${req.path} ➔ Status: ${status} (${duration}ms)`);
+  };
+  res.once('finish', logRequest);
+  res.once('close', logRequest);
   next();
 });
 
